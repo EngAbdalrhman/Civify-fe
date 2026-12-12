@@ -33,7 +33,10 @@ import extensionsHub from "./extensions-hub.json";
 import tour from "./tour.json";
 import mcpDocs from "./mcp-docs.json";
 
+import talent from "./talent.json";
+
 export default {
+  talent,
   "mcp-docs": mcpDocs,
   admin,
   apiKeys,
