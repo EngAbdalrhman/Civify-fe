@@ -34,9 +34,11 @@ import tour from "./tour.json";
 import mcpDocs from "./mcp-docs.json";
 
 import talent from "./talent.json";
+import pilot from "./pilot.json";
 
 export default {
   talent,
+  pilot,
   "mcp-docs": mcpDocs,
   admin,
   apiKeys,

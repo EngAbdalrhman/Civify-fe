@@ -6,12 +6,19 @@ import { LockKeyhole } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { talent, type Facts, type Profile, type Source } from "@/services/talent.service";
+import { pilot, pilotEnabled, type Dashboard, type Archive } from "@/services/talent-pilot";
+import Discovery from "./Discovery";
 
 const blank = { title: "", roles: "", skills: "" };
 const field = "mt-2 block w-full rounded-md border bg-background px-3 py-2 font-normal focus-visible:outline-primary";
 
 export default function TalentEditor() {
   const t = useTranslations("talent");
+  const p = useTranslations("pilot");
+  const [dashboard, setDashboard] = useState<Dashboard>();
+  const [archive, setArchive] = useState<Archive[]>([]);
+  const [file, setFile] = useState("");
+  const published = dashboard?.publication[0];
   const [profile, setProfile] = useState<Profile>();
   const [facts, setFacts] = useState<Facts>(blank);
   const [source, setSource] = useState<Source | null>(null);
@@ -22,13 +29,17 @@ export default function TalentEditor() {
 
   useEffect(() => {
     let active = true;
-    talent.get().then(data => {
+    Promise.all([talent.get(), pilotEnabled ? pilot.read<Dashboard>("dashboard") : undefined])
+      .then(([data, state]) => {
       if (!active) return;
+      setDashboard(state);
       setProfile(data);
       setFacts(data.current?.facts ?? blank);
       setSource(data.current?.source ?? null);
       setSelected(data.current?.source?.id ?? "");
     }).catch(() => { if (active) setMessage(t("error")); });
+    if (pilotEnabled) pilot.read<Archive[]>("me/archive")
+      .then(files => { if (active) setArchive(files); }).catch(() => setArchive([]));
     return () => { active = false; };
   }, [t]);
 
@@ -39,12 +50,18 @@ export default function TalentEditor() {
   const valid = facts.title.trim() && facts.title.length <= 160 &&
     facts.roles.length <= 1500 && facts.skills.length <= 1500;
 
-  async function run(action: "import" | "save" | "approve") {
+  async function run(action: "import" | "save" | "approve" | "archive") {
     if (!profile || busy) return;
     setBusy(true);
     setMessage("");
     try {
-      if (action === "import") {
+      if (action === "archive") {
+        const skills = await pilot.send<string[]>("me/archive/" + file + "/preview", {});
+        if (!skills.length) { setMessage(p("noSkills")); return; }
+        const merged = new Set([...facts.skills.split(/[,،]/).map(x => x.trim()).filter(Boolean), ...skills]);
+        setFacts({ ...facts, skills: Array.from(merged).join(", ") });
+        setDirty(true);
+      } else if (action === "import") {
         if (!choice || (dirty && !window.confirm(t("replace")))) return;
         const ref = { id: choice.id, updatedAt: choice.updatedAt };
         setFacts(await talent.preview(ref));
@@ -76,9 +93,9 @@ export default function TalentEditor() {
       <Link href="/app/resumes" className="text-sm text-primary underline">{t("back")}</Link>
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">{t("name")}</h1>
-        <p className="max-w-prose text-muted-foreground">{t("intro")}</p>
+        {!published && <p className="max-w-prose text-muted-foreground">{t("intro")}</p>}
       </header>
-      <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-end gap-3 border-y py-5">
+      {!published && <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-end gap-3 border-y py-5">
         <label className="min-w-0 flex-1 basis-64 font-medium">{t("cv")}
           <select className={field} value={selected} onChange={e => {
             setSelected(e.target.value);
@@ -90,9 +107,19 @@ export default function TalentEditor() {
           </select>
         </label>
         <Button variant="outline" disabled={!choice} onClick={() => run("import")}>{t("load")}</Button>
-      </fieldset>
+      </fieldset>}
+      {!published && archive.length > 0 && <fieldset disabled={busy || pending} className="space-y-2">
+        <label className="block font-medium">{p("archive")}
+          <select className={field} value={file} onChange={e => setFile(e.target.value)}>
+            <option value="">—</option>
+            {archive.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+        <p className="text-sm text-muted-foreground">{p("archiveHint")}</p>
+        <Button variant="outline" disabled={!file} onClick={() => run("archive")}>{p("extract")}</Button>
+      </fieldset>}
       <div className="grid gap-8 lg:grid-cols-2">
-        <fieldset disabled={busy || pending} className="min-w-0 space-y-4">
+        <fieldset disabled={busy || pending || !!published} className="min-w-0 space-y-4">
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
           {(["title", "roles", "skills"] as const).map(key => (
             <label className="block font-medium" key={key}>{t(key)}
@@ -109,7 +136,8 @@ export default function TalentEditor() {
         <aside className="min-w-0 self-start border-s-4 border-primary bg-muted/40 p-6">
           <div className="flex flex-wrap justify-between gap-2 text-sm">
             <h2>{t("preview")}</h2>
-            <span className="flex items-center gap-2"><LockKeyhole size={15}/>{t(approved ? "approved" : "private")}</span>
+            {published ? p(published.state) :
+              <span className="flex items-center gap-2"><LockKeyhole size={15}/>{t(approved ? "approved" : "private")}</span>}
           </div>
           <h3 dir="auto" className="mt-6 break-words text-2xl font-semibold">{facts.title || t("empty")}</h3>
           {(["roles", "skills"] as const).map(key => facts[key] && (
@@ -120,12 +148,14 @@ export default function TalentEditor() {
           ))}
         </aside>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      {!published && <div className="flex flex-wrap items-center gap-3">
         <Button disabled={busy || pending || !dirty || !valid} onClick={() => run("save")}>{t("save")}</Button>
         <Button variant="outline" disabled={busy || pending || dirty || !current || approved}
           onClick={() => run("approve")}>{t("approve")}</Button>
         <span role="status">{message}</span>
-      </div>
+      </div>}
+      {dashboard && <Discovery key={current?.revision} dashboard={dashboard} revision={current?.revision}
+        publishable={!!approved && !pending && !busy} />}
     </main>
   );
 }
