@@ -4,10 +4,13 @@ export const pilotEnabled = process.env.NEXT_PUBLIC_TALENT_ENABLED === "true" &&
   process.env.NEXT_PUBLIC_TALENT_PILOT === "true";
 type IndexState = "QUEUED" | "WORKING" | "FAILED" | "READY";
 type ResponseState = "PENDING" | "DECLINED" | "ACCEPTED" | "REVOKED";
-export type Company = { id: string; name: string; website: string; email: string; state: "PENDING" | "VERIFIED" | "SUSPENDED" };
+export type Company = { id: string; name: string; website: string; email: string; country: string | null; state: "PENDING" | "VERIFIED" | "SUSPENDED" };
+export type Recommendation = { name: string; title: string; description: string; skills: string };
 export type Dashboard = {
-  companies: Pick<Company, "name" | "state">[];
-  publication: { revision: number; state: IndexState }[];
+  countries: string[];
+  withdrawals: {ref: string; scope: "PROFILE" | "EMAIL"}[];
+  companies: Pick<Company, "name" | "state" | "country">[];
+  publication: { id: string; revision: number; state: IndexState; country: string; notice: string; shared: boolean }[];
   jobs: { id: string; title: string; skills: string; state: IndexState }[];
   invitations: { ref: string; name: string; website: string; title: string; description: string;
     skills: string; response: ResponseState }[];

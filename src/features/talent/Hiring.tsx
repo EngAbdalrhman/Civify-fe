@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { Country } from "./Consent";
 import { Button } from "@/components/ui/button";
 import { pilot, type Company, type Dashboard, type Match } from "@/services/talent-pilot";
 
@@ -12,14 +13,16 @@ const heading = "text-2xl font-semibold";
 export function Review() {
   const t = useTranslations("pilot");
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [codes, setCodes] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
-  const update = useCallback(async (company?: string, verify?: boolean) => {
+  const update = useCallback(async (company?: string, verify?: boolean, country?: string) => {
     setBusy(true);
     setFailed(false);
     try {
-      if (company) await pilot.send("admin/decision", { company, verify });
+      if (company) await pilot.send("admin/decision", { company, verify, country });
       setCompanies(await pilot.read<Company[]>("admin/companies"));
+      setCodes((await pilot.read<Dashboard>("dashboard")).countries);
     } catch { setFailed(true); setCompanies([]); }
     finally { setBusy(false); }
   }, []);
@@ -34,7 +37,16 @@ export function Review() {
         <h2 className="font-bold">{c.name}</h2><p>{c.website}</p><p>{c.email}</p>
       </div>
       <strong>{t(c.state)}</strong>
-      {c.state !== "VERIFIED" && <Button disabled={busy} onClick={() => update(c.id,true)}>{t("verify")}</Button>}
+      <p>{t("companyCountry")} · {c.country || "—"}</p>
+      {(c.state !== "VERIFIED" || !c.country) && <form className="space-y-2" onSubmit={event => {
+        event.preventDefault();
+        const country = c.country || String(new FormData(event.currentTarget).get("country"));
+        void update(c.id,true,country);
+      }}>
+        {!c.country && <Country codes={codes}/>}
+        <label className="flex items-center gap-2"><input type="checkbox" required/>{t("checkCountry")}</label>
+        <Button disabled={busy}>{t("verify")}</Button>
+      </form>}
       {c.state !== "SUSPENDED" && <Button disabled={busy} variant="destructive"
         onClick={() => update(c.id,false)}>{t("suspend")}</Button>}
     </article>)}
@@ -77,7 +89,11 @@ export function Employer() {
       <Button variant="outline" disabled={busy} onClick={() => refresh(selected)}>{t("refresh")}</Button>
     </header>
     {failed && <p role="alert">{t("error")}</p>}
-    {company && <p className="break-words font-medium">{company.name} · {t(company.state)}</p>}
+    {company && <p className="break-words font-medium">{company.name} · {company.country} · {t(company.state)}</p>}
+    {!!data?.withdrawals.length && <details className="break-words rounded-md border p-3">
+      <summary>{t("revocations")}</summary>
+      {data.withdrawals.map(w => <p key={w.ref+w.scope}>{w.ref} · {t(w.scope)}</p>)}
+    </details>}
     {data && !company && <form onSubmit={e => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget));
@@ -87,10 +103,11 @@ export function Employer() {
         <label className="block">{t("name")}<input className={input} name="name" required maxLength={120}/></label>
         <label className="block">{t("website")}<input type="url" className={input} name="website" required
           placeholder="https://example.com" maxLength={255}/></label>
+        <label className="block">{t("companyCountry")}<Country codes={data.countries}/></label>
         <Button>{t("register")}</Button>
       </fieldset>
     </form>}
-    {company?.state === "VERIFIED" && <div className="grid items-start gap-8 lg:grid-cols-[20rem_1fr]">
+    {company?.state === "VERIFIED" && company.country && <div className="grid items-start gap-8 lg:grid-cols-[20rem_1fr]">
       <form className="min-w-0" onSubmit={e => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -126,6 +143,7 @@ export function Employer() {
           {!busy && !failed && !shown.length && <p>{t("empty")}</p>}
           {shown.map(m => <article key={m.ref} className="space-y-3 break-words border-t py-5">
             <h3 className="text-xl font-semibold">{m.title}</h3>
+            <p className="text-xs text-muted-foreground">{m.ref}</p>
             <p className="whitespace-pre-line">{m.roles}</p>
             <p>{m.skills}</p>
             <p className="font-medium">{t("coverage")} · {m.coverage}%</p>
