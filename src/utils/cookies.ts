@@ -7,6 +7,29 @@ import { clearCachedPermissions } from "@/utils/permissionsCache";
 
 const ACCESS_TOKEN_COOKIE_NAME = "accessToken";
 const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+// Non-secret marker that this browser holds a signed-in session. The refresh
+// cookie is httpOnly, so scripts cannot see it; the marker tells the app to try
+// a silent refresh when the 15-minute access cookie is gone.
+const SESSION_HINT_KEY = "civify.session";
+
+export const hasSessionHint = (): boolean => {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const setSessionHint = (active: boolean): void => {
+  if (typeof window === "undefined") return;
+  try {
+    if (active) window.localStorage.setItem(SESSION_HINT_KEY, "1");
+    else window.localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Storage can be unavailable (private mode); the 401 refresh path still works.
+  }
+};
 
 /**
  * Get a cookie value by name
@@ -100,6 +123,7 @@ export const setAccessToken = (token: string, maxAge: number = 900): void => {
     secure: true,
     sameSite: crossOrigin ? "None" : "Lax",
   });
+  setSessionHint(true);
 };
 
 /**
@@ -144,6 +168,7 @@ export const isAuthenticated = (): boolean => {
 export const clearAuthTokens = (): void => {
   deleteAccessToken();
   deleteRefreshToken();
+  setSessionHint(false);
   clearCachedPermissions();
 };
 

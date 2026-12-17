@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { ThemeToggle } from "./theme-toggle";
 import { useTheme } from "next-themes";
 import { getAccessToken, clearAuthTokens } from "@/utils/cookies";
+import { restoreSession } from "@/api/client";
 
 type NavItem = {
   name: string;
@@ -54,9 +55,13 @@ export function Navbar() {
 
   // Check authentication status on mount and when window focuses
   useEffect(() => {
+    // A missing access cookie is not a signed-out user: restore from the refresh cookie first.
     const checkAuth = () => {
-      const token = getAccessToken();
-      setIsAuthenticated(!!token);
+      if (getAccessToken()) {
+        setIsAuthenticated(true);
+        return;
+      }
+      void restoreSession().then(setIsAuthenticated);
     };
 
     checkAuth();

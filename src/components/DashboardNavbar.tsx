@@ -18,6 +18,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { Link } from "@/i18n/routing";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { getAccessToken } from "@/utils/cookies";
+import { restoreSession } from "@/api/client";
 
 import { useUserProfile } from "@/hooks/useUserProfile";
 
@@ -36,10 +37,9 @@ export function DashboardNavbar() {
 
   // Check authentication status on mount
   useEffect(() => {
+    // A missing access cookie is not a signed-out user: restore from the refresh cookie first.
     const checkAuth = async () => {
-      const token = getAccessToken();
-      const isAuth = !!token;
-      setIsAuthenticated(isAuth);
+      setIsAuthenticated(getAccessToken() ? true : await restoreSession());
     };
 
     checkAuth();

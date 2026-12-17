@@ -175,6 +175,10 @@ function CheckoutContent() {
       if (errorMessage === "subscription.active.exists") {
         return tSubscription("active.exists");
       }
+      // A second click within a few seconds of starting checkout; a later retry works.
+      if (errorMessage === "subscription.pending.exists") {
+        return tSubscription("pending.exists");
+      }
       return "Failed to initiate payment. Please try again.";
     };
 

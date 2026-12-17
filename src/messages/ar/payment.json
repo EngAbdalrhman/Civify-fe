@@ -12,7 +12,9 @@
     "verificationPending": "التحقق معلق",
     "verificationPendingMessage": "لا نزال نعالج دفعك.",
     "processingNote": "قد لا يزال يتم معالجة دفعك. يرجى التحقق من بريدك الإلكتروني للتأكيد أو التواصل مع الدعم.",
-    "retryVerification": "حاول مرة أخرى"
+    "retryVerification": "حاول مرة أخرى",
+    "tryPaymentAgain": "أعد محاولة الدفع",
+    "notChargedNote": "إذا فشل الدفع أو أُلغي فلم يتم خصم أي مبلغ ويمكنك بدء عملية دفع جديدة."
   },
   "failure": {
     "title": "فشل الدفع",
