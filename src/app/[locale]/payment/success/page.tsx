@@ -130,6 +130,11 @@ function PaymentSuccessContent() {
               <Button onClick={verifyPayment} className="w-full" size="lg">
                 {t("retryVerification")}
               </Button>
+              {/* A failed payment can land here; never leave the user without a way back to checkout. */}
+              <p className="text-sm text-muted-foreground text-center">{t("notChargedNote")}</p>
+              <Button variant="outline" asChild className="w-full" size="lg">
+                <Link href="/plans">{t("tryPaymentAgain")}</Link>
+              </Button>
               <Button variant="outline" asChild className="w-full" size="lg">
                 <Link href="/app">
                   <Home className="mr-2 h-4 w-4" />

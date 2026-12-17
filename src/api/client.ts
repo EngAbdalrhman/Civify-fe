@@ -3,6 +3,7 @@ import {
   getAccessToken,
   setAccessToken,
   clearAuthTokens,
+  hasSessionHint,
 } from "@/utils/cookies";
 import { dispatchSessionUpdated } from "@/utils/session-events";
 import { safeReturnTo, rememberAuthReturn } from "@/utils/auth-return";
@@ -181,6 +182,48 @@ const attemptTokenRefresh = async (): Promise<string> => {
     );
     throw error;
   }
+};
+
+let restoring: Promise<boolean> | null = null;
+
+/**
+ * Restore a signed-in session when the short-lived access cookie has expired
+ * but the 30-day httpOnly refresh cookie is still valid. Returns whether the
+ * browser is signed in. Never redirects: callers on public pages simply show
+ * the signed-out state when restoration fails.
+ */
+export const restoreSession = (): Promise<boolean> => {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (getAccessToken()) return Promise.resolve(true);
+  if (!hasSessionHint()) return Promise.resolve(false);
+  if (restoring) return restoring;
+  if (isRefreshing) {
+    return new Promise((resolve) =>
+      subscribeTokenRefresh(() => resolve(true), () => resolve(!!getAccessToken())),
+    );
+  }
+  restoring = (async () => {
+    isRefreshing = true;
+    try {
+      refreshRetryCount = 0;
+      const token = await attemptTokenRefresh();
+      onTokenRefreshed(token);
+      return true;
+    } catch (error: any) {
+      onTokenRefreshFailed(error instanceof Error ? error : new Error("Refresh failed"));
+      // Only an explicit rejection ends the session; network errors keep it for a later try.
+      if (error?.status >= 400 && error?.status < 500 && error?.status !== 429) {
+        clearAuthTokens();
+        window.dispatchEvent(new Event("civify:auth-cleared"));
+      }
+      return false;
+    } finally {
+      isRefreshing = false;
+      refreshRetryCount = 0;
+      restoring = null;
+    }
+  })();
+  return restoring;
 };
 
 // Fetch with timeout support

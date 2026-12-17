@@ -63,7 +63,7 @@ import {getAccessToken} from "@/utils/cookies";
 import {AuthGateDialog} from "@/features/resume-builder/components/AuthGateDialog";
 import {ResumePreview} from "@/features/resume-builder/components/ResumePreview";
 import {AtsScoreDetails} from "@/features/resume-builder/components/AtsScoreDetails";
-// import { AdBanner } from "@/components/ads/AdBanner";
+import { AdBanner } from "@/components/ads/AdBanner";
 import {
     getUploadStep2TourSteps,
     getUploadStep3TourSteps,
@@ -502,6 +502,8 @@ export default function UploadPage() {
           {tTour("common.help") || "Tour"}
         </Button>
       </div>
+
+      <AdBanner />
 
       <TourWelcomePrompt
         pageId="upload"

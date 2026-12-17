@@ -31,5 +31,8 @@
     "message": "Your subscription is now active",
     "goToDashboard": "Go to Dashboard",
     "viewReceipt": "View Receipt"
+  },
+  "pending": {
+    "exists": "A checkout was just started. Wait a few seconds and try again."
   }
 }

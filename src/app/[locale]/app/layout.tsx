@@ -5,6 +5,7 @@ import { usePathname } from "@/i18n/routing";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getAccessToken } from "@/utils/cookies";
+import { restoreSession } from "@/api/client";
 import { OnboardingProvider, TourProvider } from "@/features/onboarding";
 import { NotificationStreamProvider } from "@/providers/NotificationStreamProvider";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -32,9 +33,16 @@ export default function UserDashboardLayout({
 
   // Avoid hydration mismatch and verify auth state
   useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
-    setIsAuthChecking(false);
+    let active = true;
+    // Restore an expired access cookie from the refresh cookie before deciding.
+    void restoreSession().then((signedIn) => {
+      if (!active) return;
+      setIsAuthenticated(signedIn);
+      setIsAuthChecking(false);
+    });
+    return () => {
+      active = false;
+    };
   }, [pathname]);
 
   // Re-sync auth state when the token is refreshed by the API client
