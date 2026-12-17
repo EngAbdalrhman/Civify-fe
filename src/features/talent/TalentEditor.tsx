@@ -107,7 +107,8 @@ export default function TalentEditor() {
           <Link className="inline-block text-sm text-primary underline" href="/policy" target="_blank">{p("privacy")}</Link>
         </>}
       </header>
-      {!published && <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-end gap-3 border-y py-5">
+      {/* Editing creates new private revisions; the published one changes only when applied. */}
+      {<fieldset disabled={busy} className="flex min-w-0 flex-wrap items-end gap-3 border-y py-5">
         <label className="min-w-0 flex-1 basis-64 font-medium">{t("cv")}
           <select className={field} value={selected} onChange={e => {
             setSelected(e.target.value);
@@ -120,14 +121,14 @@ export default function TalentEditor() {
         </label>
         <Button variant="outline" disabled={!choice} onClick={() => run("import")}>{t("load")}</Button>
       </fieldset>}
-      {!published && pilotEnabled && <fieldset disabled={busy || pending} className="space-y-2">
+      {pilotEnabled && <fieldset disabled={busy || pending} className="space-y-2">
         <label className="block font-medium">{p("latest")}
           <input className={field} type="file" accept=".pdf,.docx" onChange={e => setRecent(e.target.files?.[0])}/>
         </label>
         <Notice id="uploadNote"/>
         <Button variant="outline" disabled={!recent} onClick={() => run("recent")}>{p("extract")}</Button>
       </fieldset>}
-      {!published && archive.length > 0 && <fieldset disabled={busy || pending} className="space-y-2">
+      {archive.length > 0 && <fieldset disabled={busy || pending} className="space-y-2">
         <label className="block font-medium">{p("archive")}
           <select className={field} value={file} onChange={e => setFile(e.target.value)}>
             <option value="">—</option>
@@ -138,7 +139,7 @@ export default function TalentEditor() {
         <Button variant="outline" disabled={!file} onClick={() => run("archive")}>{p("extract")}</Button>
       </fieldset>}
       <div className="grid gap-8 lg:grid-cols-2">
-        <fieldset disabled={busy || pending || !!published} className="min-w-0 space-y-4">
+        <fieldset disabled={busy || pending} className="min-w-0 space-y-4">
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
           {(["title", "roles", "skills"] as const).map(key => (
             <label className="block font-medium" key={key}>{t(key)}
@@ -155,7 +156,7 @@ export default function TalentEditor() {
         <aside className="min-w-0 self-start border-s-4 border-primary bg-muted/40 p-6">
           <div className="flex flex-wrap justify-between gap-2 text-sm">
             <h2>{t("preview")}</h2>
-            {published ? p(published.shared ? "sharing" : "hidden") :
+            {published && published.revision === current?.revision ? p(published.shared ? "sharing" : "hidden") :
               <span className="flex items-center gap-2"><LockKeyhole size={15}/>{t(approved ? "approved" : "private")}</span>}
           </div>
           <h3 dir="auto" className="mt-6 break-words text-2xl font-semibold">{facts.title || t("empty")}</h3>
@@ -167,7 +168,7 @@ export default function TalentEditor() {
           ))}
         </aside>
       </div>
-      {!published && <div className="flex flex-wrap items-center gap-3">
+      {<div className="flex flex-wrap items-center gap-3">
         <Button disabled={busy || pending || !dirty || !valid} onClick={() => run("save")}>{t("save")}</Button>
         <Button variant="outline" disabled={busy || pending || dirty || !current || approved}
           onClick={() => run("approve")}>{t("approve")}</Button>

@@ -43,6 +43,11 @@ export default function Discovery({ dashboard, revision, publishable }: {
       <Link href="/policy" target="_blank">{t("privacy")}</Link>
       <Link href="/terms" target="_blank">{t("terms")}</Link>
     </div>
+    {publication && current && publishable && revision !== undefined && revision !== publication.revision && <div className="space-y-2">
+      <p>{t("outdated")}</p>
+      <Button onClick={() => submit(() => pilot.put("me/publication",
+        { revision, country: publication.country, match: true, notice: "talent-v2" }))}>{t("update")}</Button>
+    </div>}
     {publication ? <div className="space-y-4">
       <strong>{current ? [publication.country,t(publication.state),t(publication.shared ? "sharing" : "hidden")].join(" · ") : t("legacy")}</strong>
       {current && (publication.shared ?
@@ -62,7 +67,8 @@ export default function Discovery({ dashboard, revision, publishable }: {
         if (window.confirm(t("withdrawWarning"))) submit(() => pilot.remove("me/publication"));
       }}>{t("withdraw")}</Button>
       </div>
-    </div> : publishable && <>
+    </div> : null}
+    {(!publication || !current) && publishable && <>
       <label className="block max-w-md">{t("residence")}
         <Country codes={dashboard.countries} value={country} onChange={code => { setCountry(code); setConsent(false); }}/>
       </label>

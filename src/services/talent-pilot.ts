@@ -28,6 +28,9 @@ export const pilot = {
   async send<T = boolean>(path: string, body: object) {
     return (await apiClient.post<{data: T}>(base + path, body)).data.data;
   },
+  async put<T = boolean>(path: string, body: object) {
+    return (await apiClient.put<{data: T}>(base + path, body)).data.data;
+  },
   async remove(path: string) {
     await apiClient.delete(base + path);
   },
