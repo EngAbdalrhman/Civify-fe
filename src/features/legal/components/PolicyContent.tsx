@@ -1,8 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import LegalPage from "./LegalPage";
+
+// The Talent drafts replace the general text only when Talent is enabled at build time.
+const talentEnabled = process.env.NEXT_PUBLIC_TALENT_ENABLED === "true";
 
 export default function PolicyContent() {
+  if (talentEnabled) return <LegalPage kind="policy" />;
+  return <GeneralPolicyContent />;
+}
+
+function GeneralPolicyContent() {
   const t = useTranslations("policy");
   const date = new Date().toLocaleDateString();
 

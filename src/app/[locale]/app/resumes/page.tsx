@@ -11,10 +11,12 @@ import { toast } from 'sonner';
 import { ResumeService, ResumeSummary } from '@/services/resume.service';
 import { ResumeCard } from '@/components/dashboard/ResumeCard';
 import { useTranslations } from 'next-intl';
+import { Link as LocalLink } from '@/i18n/routing';
 
 export default function ResumesPage() {
   const router = useRouter();
   const t = useTranslations('dashboard.personalPage');
+  const talent = useTranslations('talent');
   const [resumes, setResumes] = useState<ResumeSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -54,7 +56,7 @@ export default function ResumesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Link href="/app">
            <Button variant="ghost" size="icon">
              <ArrowLeft className="h-4 w-4" />
@@ -66,6 +68,11 @@ export default function ResumesPage() {
             View and manage all your created resumes
           </p>
         </div>
+        {process.env.NEXT_PUBLIC_TALENT_ENABLED === 'true' && (
+          <Button asChild variant="outline" className="ms-auto">
+            <LocalLink href="/app/talent">{talent('name')}</LocalLink>
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

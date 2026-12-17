@@ -27,6 +27,9 @@ export interface AdminMenuItem {
  * Each menu item is protected by one or more permissions
  */
 export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
+  ...(process.env.NEXT_PUBLIC_TALENT_ENABLED === "true" && process.env.NEXT_PUBLIC_TALENT_PILOT === "true"
+    ? [{ path: "/admin/talent", icon: Shield, labelKey: "talentReview", permission: "TALENT.VERIFY" }]
+    : []),
   { 
     path: '/admin/users', 
     icon: Users, 

@@ -1,8 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import LegalPage from "./LegalPage";
+
+// The Talent drafts replace the general text only when Talent is enabled at build time.
+const talentEnabled = process.env.NEXT_PUBLIC_TALENT_ENABLED === "true";
 
 export default function TermsContent() {
+  if (talentEnabled) return <LegalPage kind="terms" />;
+  return <GeneralTermsContent />;
+}
+
+function GeneralTermsContent() {
   const t = useTranslations("terms");
   const date = new Date().toLocaleDateString();
 
